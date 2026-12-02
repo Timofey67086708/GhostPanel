@@ -1,19 +1,38 @@
-name: Android CI
+
+name: Build GhostPanel APK
 
 on:
+  workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
         with:
+          distribution: temurin
           java-version: '17'
-          distribution: 'temurin'
-      - name: Build with Gradle
-        run: ./gradlew build
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract project
+        run: |
+          mkdir source
+          unzip -q *.zip -d source
+
+      - name: Build APK
+        run: |
+          cd source/GhostPanelAndroid
+          gradle assembleDebug
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GhostPanel-APK
+          path: source/GhostPanelAndroid/app/build/outputs/apk/debug/*.apk
